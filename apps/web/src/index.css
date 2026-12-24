@@ -1,0 +1,8 @@
+@import "tailwindcss";
+
+/* Plain placeholder look; the pixel spy theme arrives in M4. */
+@layer base {
+  body {
+    @apply min-h-dvh bg-slate-900 text-slate-100 antialiased;
+  }
+}

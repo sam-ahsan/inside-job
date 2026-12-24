@@ -1,0 +1,64 @@
+import { MAX_PLAYERS, MIN_PLAYERS } from '@inside-job/engine';
+import type { SeatId } from '@inside-job/engine';
+import type { PlayerView } from '@inside-job/protocol';
+import { useGame } from '../store/game';
+import { ShareCode } from '../components/ShareCode';
+import { Button, Panel } from '../components/ui';
+
+export function Lobby({ view }: { view: PlayerView }) {
+  const send = useGame((s) => s.send);
+  const players = view.seats.filter(Boolean).length;
+  return (
+    <main className="mx-auto max-w-md space-y-4 p-4">
+      <Panel>
+        <ShareCode code={view.code} />
+      </Panel>
+      <Panel>
+        <h2 className="mb-3 text-lg font-semibold">
+          Players {players}/{MAX_PLAYERS}
+        </h2>
+        <ol aria-label="Seats" className="space-y-2">
+          {view.seats.map((s, i) => (
+            <li key={i} className="flex min-h-12 items-center gap-2 rounded border border-slate-700 px-3">
+              {s ? (
+                <>
+                  <span className="min-w-0 flex-1 truncate">
+                    {s.name}
+                    {view.you.seat === i && ' (you)'}
+                  </span>
+                  {s.isHost && <span className="text-xs text-amber-400">Host</span>}
+                  {!s.connected && <span className="text-xs text-slate-400">Away</span>}
+                  {view.you.isHost && (
+                    <span className="flex">
+                      <SeatButton label={`Move ${s.name} up`} disabled={i === 0} onClick={() => send({ type: 'lobby.moveSeat', from: i as SeatId, to: (i - 1) as SeatId })}>
+                        ↑
+                      </SeatButton>
+                      <SeatButton label={`Move ${s.name} down`} disabled={i === MAX_PLAYERS - 1} onClick={() => send({ type: 'lobby.moveSeat', from: i as SeatId, to: (i + 1) as SeatId })}>
+                        ↓
+                      </SeatButton>
+                      {view.you.seat !== i && (
+                        <SeatButton label={`Kick ${s.name}`} onClick={() => send({ type: 'lobby.kick', seat: i as SeatId })}>
+                          ✕
+                        </SeatButton>
+                      )}
+                    </span>
+                  )}
+                </>
+              ) : (
+                <span className="text-slate-500">Empty seat</span>
+              )}
+            </li>
+          ))}
+        </ol>
+      </Panel>
+      {/* Dealing arrives with the engine (M1) and the room server (M2). */}
+      <Button className="w-full" disabled>
+        {players < MIN_PLAYERS ? `Need ${MIN_PLAYERS - players} more to start` : 'Starting a game is coming soon'}
+      </Button>
+    </main>
+  );
+}
+
+function SeatButton({ label, ...rest }: { label: string; disabled?: boolean; onClick: () => void; children: string }) {
+  return <button type="button" aria-label={label} title={label} {...rest} className="grid size-11 place-items-center rounded hover:bg-slate-700 disabled:opacity-30" />;
+}

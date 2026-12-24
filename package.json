@@ -1,0 +1,27 @@
+{
+  "name": "inside-job",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.14.0",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "dev": "concurrently -k -n server,web -c blue,green \"pnpm --filter @inside-job/server dev\" \"pnpm --filter @inside-job/web dev\"",
+    "build": "pnpm --filter @inside-job/web build",
+    "serve:lan": "pnpm build && node scripts/serve-lan.mjs",
+    "test": "pnpm -r --filter=!@inside-job/e2e test",
+    "e2e": "pnpm --filter @inside-job/e2e test",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "eslint .",
+    "deploy": "pnpm build && pnpm --filter @inside-job/server run deploy",
+    "deploy:dry": "pnpm build && pnpm --filter @inside-job/server run deploy:dry"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "concurrently": "10.0.6",
+    "eslint": "10.13.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "globals": "17.13.0",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.71.2"
+  }
+}
