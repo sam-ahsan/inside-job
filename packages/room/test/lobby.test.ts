@@ -1,19 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { ClientMessage } from '@inside-job/protocol';
-import { buildView, handleAlarm, handleDisconnect, handleMessage, initRoom, newRoom, nextAlarm, TIMEOUTS } from '../src/index.js';
-import type { Ctx } from '../src/index.js';
-
-function setup() {
-  let n = 0;
-  const ctx: Ctx = { now: 1000, timerScale: 1, newToken: () => `token-${++n}` };
-  const room = newRoom('ABCDE', 'creator');
-  initRoom(room, ctx);
-  const send = (token: string | null, msg: ClientMessage) => handleMessage(room, token, msg, ctx);
-  const join = (nickname: string, playerToken?: string) => send(null, { type: 'hello', nickname, playerToken }).attachToken ?? null;
-  const names = () => room.seats.map((s) => s?.name ?? null);
-  const hostName = () => room.seats.find((s) => s?.token === room.hostToken)?.name;
-  return { ctx, room, send, join, names, hostName };
-}
+import { buildView, handleAlarm, handleDisconnect, nextAlarm, TIMEOUTS } from '../src/index.js';
+import { setup } from './helpers.js';
 
 describe('joining', () => {
   it('seats players in order and gives the creator host rights whenever they arrive', () => {
@@ -124,10 +111,10 @@ describe('views', () => {
     const sam = t.join('Sam', 'creator');
     const alex = t.join('Alex');
     for (const token of [sam, alex]) {
-      const json = JSON.stringify(buildView(t.room, token));
+      const json = JSON.stringify(buildView(t.room, token, 0));
       expect(json).not.toContain('creator');
       expect(json).not.toContain('token');
     }
-    expect(buildView(t.room, 'stranger')).toBeNull();
+    expect(buildView(t.room, 'stranger', 0)).toBeNull();
   });
 });

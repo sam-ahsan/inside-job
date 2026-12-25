@@ -105,15 +105,17 @@ export type GameEvent =
   | { type: 'voted'; seat: SeatId }
   | { type: 'gameOver'; outcome: Outcome };
 
-export type EngineErrorCode =
-  | 'WRONG_PHASE'
-  | 'NOT_YOUR_TURN'
-  | 'ALREADY_DONE'
-  | 'NOT_OFFERED'
-  | 'CARD_NOT_IN_HAND'
-  | 'MUST_FOLLOW_SUIT'
-  | 'CANNOT_WAGER'
-  | 'BAD_VOTE';
+export const ENGINE_ERROR_CODES = [
+  'WRONG_PHASE',
+  'NOT_YOUR_TURN',
+  'ALREADY_DONE',
+  'NOT_OFFERED',
+  'CARD_NOT_IN_HAND',
+  'MUST_FOLLOW_SUIT',
+  'CANNOT_WAGER',
+  'BAD_VOTE',
+] as const;
+export type EngineErrorCode = (typeof ENGINE_ERROR_CODES)[number];
 
 /** For the player who tried the action, and nobody else. */
 export interface EngineError {

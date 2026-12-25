@@ -24,6 +24,25 @@ export function canWager(state: GameState, seat: SeatId): boolean {
   return state.config.wagering && state.phase === 'playing' && state.turn === seat && state.trick.length > 0 && !s.revealed && s.intel > 0;
 }
 
+/** Seats the game can't move on without. Bots don't hold up the discussion. */
+export function waitingOn(state: GameState): SeatId[] {
+  const seats = state.seats.map((_, i) => i as SeatId);
+  switch (state.phase) {
+    case 'roleReveal':
+      return seats.filter((i) => !state.ready.includes(i));
+    case 'missionSelect':
+    case 'playing':
+      return [state.turn];
+    case 'discussion':
+      return seats.filter((i) => !state.seats[i]!.isBot && !state.ready.includes(i));
+    case 'vote':
+      return seats.filter((i) => !state.votes[i]);
+    case 'trickResult':
+    case 'gameOver':
+      return [];
+  }
+}
+
 /** Players this seat may accuse: anyone else who isn't revealed. */
 export function voteTargets(state: GameState, seat: SeatId): SeatId[] {
   return state.seats.flatMap((s, i) => (i !== seat && !s.revealed ? [i as SeatId] : []));

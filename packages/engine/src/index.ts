@@ -7,3 +7,4 @@ export * from './setup.js';
 export * from './legal.js';
 export * from './apply.js';
 export * from './view.js';
+export * from './bots/random.js';

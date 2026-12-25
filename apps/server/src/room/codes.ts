@@ -14,6 +14,10 @@ export function generateRoomCode(): string {
   return code;
 }
 
+export function random32(): number {
+  return crypto.getRandomValues(new Uint32Array(1))[0]!;
+}
+
 /** Unguessable 128-bit token as 32 hex characters. */
 export function generateToken(): string {
   const bytes = new Uint8Array(16);

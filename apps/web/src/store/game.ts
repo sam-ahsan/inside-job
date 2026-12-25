@@ -39,6 +39,7 @@ export const useGame = create<GameStore>((set, get) => {
       case 'state':
         set({ view: m.view });
         for (const e of m.events) {
+          if (e.type !== 'hostChanged') continue;
           get().toast(e.seat === m.view.you.seat ? 'You are now the host' : `${m.view.seats[e.seat]?.name} is now the host`);
         }
         break;

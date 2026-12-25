@@ -3,7 +3,7 @@ import { ClientMessageSchema } from '@inside-job/protocol';
 import type { RoomEvent, ServerMessage } from '@inside-job/protocol';
 import { buildView, handleAlarm, handleDisconnect, handleMessage, initRoom, newRoom, nextAlarm } from '@inside-job/room';
 import type { Ctx, Effects, RoomState } from '@inside-job/room';
-import { generateToken } from './codes.js';
+import { generateToken, random32 } from './codes.js';
 import { MAX_STRIKES, newBucket, take } from './ratelimit.js';
 import type { Bucket } from './ratelimit.js';
 
@@ -30,7 +30,7 @@ export class RoomDO extends DurableObject<Env> {
   }
 
   private ctxNow(): Ctx {
-    return { now: Date.now(), timerScale: Number(this.env.TIMER_SCALE || 1), newToken: generateToken };
+    return { now: Date.now(), timerScale: Number(this.env.TIMER_SCALE || 1), newToken: generateToken, random32 };
   }
 
   private load(): RoomState | null {
@@ -148,6 +148,7 @@ export class RoomDO extends DurableObject<Env> {
     if (sender) {
       if (effects.attachToken) this.attach(sender, effects.attachToken);
       for (const r of effects.replies) this.send(sender, r);
+      if (effects.resend) this.sendState(sender, room, []);
     }
     for (const token of effects.kick) {
       for (const ws of this.socketsFor(token)) {
@@ -177,7 +178,7 @@ export class RoomDO extends DurableObject<Env> {
   }
 
   private sendState(ws: WebSocket, room: RoomState, events: RoomEvent[]): void {
-    const view = buildView(room, this.tokenOf(ws));
+    const view = buildView(room, this.tokenOf(ws), Date.now());
     if (view) this.send(ws, { type: 'state', view, events });
   }
 
