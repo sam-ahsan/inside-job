@@ -69,6 +69,52 @@ export function missionById(id: MissionId): Mission {
   return mission;
 }
 
+/**
+ * What the cards on the table already settle about the mission, for `players` players. It uses
+ * nothing but those public cards, so it is safe to show: 'open' means it could still go either way.
+ */
+export function missionOutlook(mission: Mission, trick: readonly PlayedCard[], players: number): 'open' | 'failed' | 'complete' {
+  const { rule, trump } = mission;
+  const left = players - trick.length;
+  if (left === 0) return missionSucceeds(mission, trick) ? 'complete' : 'failed';
+  if (trick.length === 0) return 'open';
+  const at = (pos: Pos) => (pos === 'last' ? players : pos) - 1;
+  const played = (i: number) => i < trick.length;
+  const values = trick.map((p) => valueOf(p.card));
+  const suits = trick.map((p) => effectiveSuit(p, trump));
+  const failedIf = (failed: boolean) => (failed ? 'failed' : 'open');
+  switch (rule.kind) {
+    case 'wins':
+      return failedIf(played(at(rule.pos)) && winningIndex(trick, trump) !== at(rule.pos));
+    case 'extreme': {
+      const i = at(rule.pos);
+      if (!played(i)) return failedIf(values.includes(rule.dir === 'high' ? 13 : 1));
+      return failedIf(values.some((v, k) => k !== i && (rule.dir === 'high' ? v >= values[i]! : v <= values[i]!)));
+    }
+    case 'monotonic': {
+      const step = rule.dir === 'up' ? 1 : -1;
+      const end = values.at(-1)! + step * left;
+      return failedIf(values.some((v, k) => k > 0 && (v - values[k - 1]!) * step <= 0) || end > 13 || end < 1);
+    }
+    case 'range':
+      return failedIf(values.some((v) => v < rule.min || v > rule.max));
+    case 'parity':
+      return failedIf(values.some((v) => v % 2 !== (rule.parity === 'even' ? 0 : 1)));
+    case 'sameSuit': {
+      const [a, b] = [at(rule.a), at(rule.b)];
+      if (!played(a) || !played(b)) return 'open';
+      return suits[a] === suits[b] ? 'complete' : 'failed';
+    }
+    case 'trumpCount': {
+      const n = suits.filter((s) => s === trump).length;
+      if (n > rule.max || n + left < rule.min) return 'failed';
+      return n >= rule.min && n + left <= rule.max ? 'complete' : 'open';
+    }
+    case 'trumpWins':
+      return suits.includes(trump) ? 'complete' : 'open';
+  }
+}
+
 /** Whether a completed trick fulfils the mission. */
 export function missionSucceeds({ rule, trump }: Pick<Mission, 'rule' | 'trump'>, trick: readonly PlayedCard[]): boolean {
   const index = (pos: Pos) => (pos === 'last' ? trick.length : pos) - 1;

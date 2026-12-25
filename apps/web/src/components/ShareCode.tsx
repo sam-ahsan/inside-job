@@ -20,11 +20,13 @@ export function ShareCode({ code }: { code: string }) {
 
   return (
     <div className="text-center">
-      <p className="text-slate-400">Room code</p>
-      <p className="font-mono text-4xl tracking-[0.2em] text-amber-400">{code}</p>
-      <Button variant="secondary" className="mt-3" onClick={copy}>
-        Copy link
-      </Button>
+      <div className="flex items-center justify-between gap-3">
+        <div className="text-left">
+          <p className="text-paper/80">Room code</p>
+          <p className="hard-text-shadow font-pixel text-4xl leading-none font-bold tracking-[0.12em] text-lamp">{code}</p>
+        </div>
+        <Button onClick={copy}>Copy link</Button>
+      </div>
       {showLink && <input readOnly autoFocus value={url} aria-label="Room link" onFocus={(e) => e.currentTarget.select()} className={`mt-3 text-center ${inputClass}`} />}
     </div>
   );

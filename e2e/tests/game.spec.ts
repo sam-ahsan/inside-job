@@ -3,7 +3,7 @@ import { expect, test, type Browser, type Page } from '@playwright/test';
 const PHONE = { width: 375, height: 740 };
 
 async function join(browser: Browser, name: string, code?: string): Promise<Page> {
-  const page = await (await browser.newContext({ viewport: PHONE })).newPage();
+  const page = await (await browser.newContext({ viewport: PHONE, reducedMotion: 'reduce' })).newPage();
   await page.goto(code ? `/r/${code}` : '/');
   await page.getByLabel('Your nickname').fill(name);
   await page.getByRole('button', { name: code ? 'Join' : 'Create room' }).click();
@@ -26,7 +26,8 @@ async function act(p: Page): Promise<boolean> {
   }
   if (await p.getByText('Your turn.').isVisible()) {
     const before = await hand(p).count();
-    await hand(p).and(p.locator(':enabled')).first().click();
+    // Aim at the corner a fanned card leaves showing.
+    await hand(p).and(p.locator(':enabled')).first().click({ position: { x: 12, y: 14 } });
     await click(/^Play (blue|green|yellow|pink) \d+$/);
     await expect(hand(p)).toHaveCount(before - 1);
     return true;
@@ -71,7 +72,7 @@ test('four browsers play a full game, with a refresh in the middle of a trick', 
   // Each player holds to see their role: one Insider, and nothing on screen after letting go.
   const roles: string[] = [];
   for (const p of pages) {
-    const hold = p.getByRole('button', { name: 'Press and hold to see your role' });
+    const hold = p.getByRole('button', { name: 'Press and hold to see it' });
     await expect(p.getByRole('button', { name: 'I know my role' })).toBeDisabled();
     await hold.hover();
     await p.mouse.down();
@@ -116,14 +117,15 @@ test('the host lets a bot play for someone who left, and they can come back', as
   await expect(alex.getByRole('heading', { name: 'Your secret role' })).toBeVisible();
 
   alex.on('dialog', (d) => d.accept());
-  await alex.getByRole('button', { name: 'Leave' }).click();
+  await alex.getByRole('button', { name: 'Menu' }).click();
+  await alex.getByRole('button', { name: 'Leave room' }).click();
   const seat = sam.getByRole('list', { name: 'Players' }).getByRole('listitem').nth(1);
   await expect(seat).toContainText('Away');
   await sam.getByRole('button', { name: 'Let a bot play' }).click();
   await expect(seat).toContainText('Bot');
 
   await alex.goto(`/r/${code}`);
-  await expect(alex.getByText('Alex (you)')).toBeVisible();
+  await expect(alex.getByRole('heading', { name: 'Your secret role' })).toBeVisible();
   await expect(seat).not.toContainText('Bot');
   await expect(seat).not.toContainText('Away');
 
@@ -143,7 +145,7 @@ test('one person and three bots play a full game', async ({ browser }) => {
     await expect(sam.getByRole('button', { name: `Remove ${name}` })).toBeVisible();
   }
   await sam.getByRole('button', { name: 'Start game' }).click();
-  await sam.getByRole('button', { name: 'Press and hold to see your role' }).hover();
+  await sam.getByRole('button', { name: 'Press and hold to see it' }).hover();
   await sam.mouse.down();
   await sam.mouse.up();
   await sam.getByRole('button', { name: 'I know my role' }).click();

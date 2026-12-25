@@ -22,4 +22,6 @@ export const storage = {
   /** The secret that returns this browser to its seat. */
   token: (code: string) => get(`token:${code}`),
   setToken: (code: string, token: string | null) => set(`token:${code}`, token),
+  pref: (key: string) => get(`pref:${key}`) === '1',
+  setPref: (key: string, v: boolean) => set(`pref:${key}`, v ? '1' : '0'),
 };

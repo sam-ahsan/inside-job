@@ -1,8 +1,106 @@
 @import "tailwindcss";
+@import "@fontsource-variable/pixelify-sans";
+@import "@fontsource/vt323/latin.css";
+@import "@fontsource/vt323/latin-ext.css";
 
-/* Plain placeholder look; the pixel spy theme arrives in M4. */
-@layer base {
-  body {
-    @apply min-h-dvh bg-slate-900 text-slate-100 antialiased;
+/* Phones once the browser's own bars are showing: `short:` tightens the table to fit. */
+@custom-variant short (@media (max-height: 700px));
+
+/* Pixelify Sans draws 5 like S and 2 like a backwards one, so digits come from VT323. */
+@font-face {
+  font-family: "Pixel Digits";
+  src: url("@fontsource/vt323/files/vt323-latin-400-normal.woff2") format("woff2");
+  font-display: swap;
+  size-adjust: 118%;
+  unicode-range: U+30-39;
+}
+
+/* Keep in sync with src/theme.ts (checked by test/theme.test.ts). */
+@theme {
+  --color-table: #333d6b;
+  --color-table-dark: #1f2647;
+  --color-table-deep: #12162d;
+  --color-ink: #090b17;
+  --color-paper: #f4ead0;
+  --color-manila: #e2bf7d;
+  --color-manila-dark: #b98f4a;
+  --color-stamp: #d23a35;
+  --color-lamp: #ffc83d;
+  --color-success: #2f8f55;
+  --color-muted: #6d7492;
+  --color-suit-blue: #2465c4;
+  --color-suit-green: #1f7d45;
+  --color-suit-yellow: #a86a00;
+  --color-suit-pink: #cc2f79;
+
+  --font-pixel: "Pixel Digits", "Pixelify Sans Variable", ui-monospace, monospace;
+  --font-body: "VT323", ui-monospace, monospace;
+}
+
+:root {
+  --card-w: 56px;
+  --card-h: 78px;
+}
+@media (min-width: 640px) and (min-height: 860px) {
+  :root {
+    --card-w: 72px;
+    --card-h: 100px;
   }
+}
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+    background: var(--color-table-deep);
+  }
+  body {
+    @apply min-h-dvh text-paper antialiased;
+    /* A lamp over the table, and a faint grid like a floor plan. */
+    background:
+      repeating-linear-gradient(0deg, rgb(255 255 255 / 0.025) 0 2px, transparent 2px 24px),
+      repeating-linear-gradient(90deg, rgb(255 255 255 / 0.025) 0 2px, transparent 2px 24px),
+      radial-gradient(ellipse at 50% 35%, var(--color-table) 0%, var(--color-table-dark) 50%, var(--color-table-deep) 100%) fixed;
+    font-family: var(--font-body);
+    font-size: 20px;
+    line-height: 1.2;
+    /* The "fi" ligature reads as an A. */
+    font-variant-ligatures: none;
+  }
+  h1,
+  h2,
+  h3,
+  button,
+  legend {
+    font-family: var(--font-pixel);
+  }
+}
+
+@layer components {
+  .hard-text-shadow {
+    text-shadow: 2px 2px 0 var(--color-ink);
+  }
+  .hard-shadow {
+    box-shadow: 3px 3px 0 var(--color-ink);
+  }
+  /* Stepped corners, as if drawn in 3-pixel blocks. */
+  .pixel-corners {
+    clip-path: polygon(0 3px, 3px 3px, 3px 0, calc(100% - 3px) 0, calc(100% - 3px) 3px, 100% 3px, 100% calc(100% - 3px), calc(100% - 3px) calc(100% - 3px), calc(100% - 3px) 100%, 3px 100%, 3px calc(100% - 3px), 0 calc(100% - 3px));
+  }
+}
+
+/* Reduced motion, from the OS or the in-game setting (data-calm). Motion's own animations are
+   handled by MotionConfig. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+:root[data-calm] *,
+:root[data-calm] ::before,
+:root[data-calm] ::after {
+  animation: none !important;
+  transition: none !important;
 }

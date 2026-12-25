@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { missionById, MISSIONS, missionSucceeds, SUITS, winningIndex } from '../src/index.js';
-import { trick } from './helpers.js';
+import { DECK, missionById, missionOutlook, MISSIONS, missionSucceeds, randomInt, shuffle, SUITS, winningIndex } from '../src/index.js';
+import type { PlayedCard, SeatId } from '../src/index.js';
+import { testRng, trick } from './helpers.js';
 
 describe('trick winner', () => {
   it.each([
@@ -65,5 +66,30 @@ describe('missions', () => {
     for (const c of CASES['pink-last-wins']!.equal!) expect(missionSucceeds(missionById('pink-last-wins'), trick(c))).toBe(true);
     // Second and third both count as yellow 2: the third takes it.
     expect(missionSucceeds(missionById('yellow-second-wins'), trick('B1 Y2 B2*'))).toBe(false);
+  });
+});
+
+describe('mission outlook', () => {
+  it('says "failed" or "complete" exactly when the last card cannot change it', () => {
+    const rng = testRng(1);
+    for (const mission of MISSIONS) {
+      for (let i = 0; i < 150; i++) {
+        const players = 3 + randomInt(rng, 3);
+        const cards = shuffle(DECK, rng);
+        const play = (card: (typeof DECK)[number], k: number, wagered: boolean): PlayedCard => ({ card, seat: k as SeatId, wagered: k > 0 && wagered });
+        const full = cards.slice(0, players).map((c, k) => play(c, k, randomInt(rng, 5) === 0));
+        const result = missionSucceeds(mission, full) ? 'complete' : 'failed';
+        // Once settled, it never changes and matches the result.
+        for (let k = 0; k <= players; k++) {
+          const outlook = missionOutlook(mission, full.slice(0, k), players);
+          if (outlook !== 'open') expect([mission.id, full, k, outlook]).toEqual([mission.id, full, k, result]);
+          if (k === players) expect(outlook).toBe(result);
+        }
+        // One card from the end, "open" means that both endings really exist.
+        const before = full.slice(0, -1);
+        const endings = new Set(cards.slice(players - 1).flatMap((c) => [false, true].map((w) => missionSucceeds(mission, [...before, play(c, players - 1, w)]))));
+        expect([mission.id, before, missionOutlook(mission, before, players)]).toEqual([mission.id, before, endings.size === 2 ? 'open' : endings.has(true) ? 'complete' : 'failed']);
+      }
+    }
   });
 });

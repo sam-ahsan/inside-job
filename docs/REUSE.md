@@ -11,8 +11,8 @@ Audit of `~/dev/president` at commit `b04a865`, as asked for in section 2 of the
 | Room actor, storage, hibernation, alarm | `apps/server/src/room/RoomDO.ts` | Shell copied: hibernating sockets, one JSON row in SQLite, one alarm for a list of deadlines |
 | Message envelope | `packages/protocol/src/{client,view}.ts` | Same style: flat `{ type, ... }` messages checked by zod, and `welcome` / `state` / `error` replies with full snapshots. No `reqId`; see "Stale and duplicate actions" |
 | Per-player filtering | `packages/engine/src/view.ts`, `buildView` | Rewritten as `viewFor` in `packages/engine/src/view.ts` |
-| Card, hand, table components | `apps/web/src/components/{Card,Hand,Pile,OpponentSeat}.tsx`, `cards/fanLayout.ts` | Adapt in M4. The PNG faces can't be used: they are French suits, and this game has four coloured suits numbered 1–13 |
-| Theme, fonts, sound, animation | `apps/web/src/{index.css,theme.ts}`, `lib/sound.ts`, `components/ui.tsx` | Adapt in M4. Until then the UI is plain Tailwind |
+| Card, hand, table components | `apps/web/src/components/{Card,Hand,Pile,OpponentSeat}.tsx`, `cards/fanLayout.ts` | `fanLayout.ts` copied, with wider strips to tap. The rest is new. The PNG faces can't be used: they are French suits, and this game has four coloured suits numbered 1–13, drawn here as text-based pixel icons in `PixelIcon.tsx` |
+| Theme, fonts, sound, animation | `apps/web/src/{index.css,theme.ts}`, `lib/sound.ts`, `components/ui.tsx` | Same approach (palette with a sync test, synthesized sounds, chunky buttons, both fonts) with a new palette. The fonts are served by us instead of Google. No WebGL background, CRT effect or deal animation |
 | Rules panel | `apps/web/src/components/RulesEditor.tsx` | Copy the pattern in M2 |
 | Bot scheduling | `schedule()` and `fireTimer()` in `packages/room/src/logic.ts` | Copy the pattern in M3, with a different source for the delay |
 | Rules engine | `packages/engine` | Not reused. Its purity lint rules are |

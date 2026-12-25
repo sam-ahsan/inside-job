@@ -4,7 +4,7 @@ import type { PlayerView } from '@inside-job/protocol';
 import { useGame } from '../store/game';
 import { ConfigEditor } from '../components/ConfigEditor';
 import { ShareCode } from '../components/ShareCode';
-import { Button, Panel } from '../components/ui';
+import { Button, Panel, Tag } from '../components/ui';
 
 export function Lobby({ view }: { view: PlayerView }) {
   const send = useGame((s) => s.send);
@@ -15,20 +15,20 @@ export function Lobby({ view }: { view: PlayerView }) {
         <ShareCode code={view.code} />
       </Panel>
       <Panel>
-        <h2 className="mb-3 text-lg font-semibold">
+        <h2 className="mb-3 text-xl">
           Players {players}/{MAX_PLAYERS}
         </h2>
         <ol aria-label="Seats" className="space-y-2">
           {view.seats.map((s, i) => (
-            <li key={i} className="flex min-h-12 items-center gap-2 rounded border border-slate-700 px-3">
+            <li key={i} className="flex min-h-12 items-center gap-2 rounded-[6px] border-2 border-ink bg-table-deep/80 pl-3">
               {s ? (
                 <>
-                  <span className="min-w-0 flex-1 truncate">
+                  <span className="min-w-0 flex-1 truncate text-xl">
                     {s.name}
                     {view.you.seat === i && ' (you)'}
                   </span>
-                  {s.isHost && <span className="text-xs text-amber-400">Host</span>}
-                  {!s.connected && <span className="text-xs text-slate-400">{s.isBot ? 'Bot' : 'Away'}</span>}
+                  {s.isHost && <Tag className="bg-lamp text-ink">Host</Tag>}
+                  {!s.connected && <Tag>{s.isBot ? 'Bot' : 'Away'}</Tag>}
                   {view.you.isHost && (
                     <span className="flex">
                       <SeatButton label={`Move ${s.name} up`} disabled={i === 0} onClick={() => send({ type: 'lobby.moveSeat', from: i as SeatId, to: (i - 1) as SeatId })}>
@@ -46,7 +46,7 @@ export function Lobby({ view }: { view: PlayerView }) {
                   )}
                 </>
               ) : (
-                <span className="text-slate-500">Empty seat</span>
+                <span className="text-paper/60">Empty seat</span>
               )}
             </li>
           ))}
@@ -56,10 +56,10 @@ export function Lobby({ view }: { view: PlayerView }) {
             Add a bot
           </Button>
         )}
-        {view.spectators.length > 0 && <p className="mt-3 text-sm text-slate-400">Watching: {view.spectators.join(', ')}</p>}
+        {view.spectators.length > 0 && <p className="mt-3 text-paper/80">Watching: {view.spectators.join(', ')}</p>}
       </Panel>
       <Panel>
-        <h2 className="mb-3 text-lg font-semibold">Settings</h2>
+        <h2 className="mb-3 text-xl">Settings</h2>
         <ConfigEditor config={view.config} canEdit={view.you.isHost} />
       </Panel>
       {view.you.isHost ? (
@@ -67,12 +67,12 @@ export function Lobby({ view }: { view: PlayerView }) {
           {players < MIN_PLAYERS ? `Need ${MIN_PLAYERS - players} more to start` : 'Start game'}
         </Button>
       ) : (
-        <p className="text-center text-slate-400">Waiting for the host to start…</p>
+        <p className="text-center text-paper/80">Waiting for the host to start…</p>
       )}
     </main>
   );
 }
 
 function SeatButton({ label, ...rest }: { label: string; disabled?: boolean; onClick: () => void; children: string }) {
-  return <button type="button" aria-label={label} title={label} {...rest} className="grid size-11 place-items-center rounded hover:bg-slate-700 disabled:opacity-30" />;
+  return <button type="button" aria-label={label} title={label} {...rest} className="grid size-11 place-items-center rounded font-pixel text-lg hover:bg-paper/10 focus-visible:outline-3 focus-visible:outline-lamp disabled:opacity-30" />;
 }

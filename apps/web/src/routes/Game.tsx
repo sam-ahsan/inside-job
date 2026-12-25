@@ -1,11 +1,13 @@
 import { useState } from 'react';
-import { missionById, printedSuit } from '@inside-job/engine';
-import type { CardId, GameView, MissionId, OwnView, SeatId } from '@inside-job/engine';
+import { printedSuit } from '@inside-job/engine';
+import type { CardId, GameView, OwnView, SeatId } from '@inside-job/engine';
 import type { PlayerView } from '@inside-job/protocol';
 import { useGame } from '../store/game';
-import { cardName, CardFace, SuitTag } from '../components/cards';
+import { cardName } from '../components/cards';
 import { Countdown } from '../components/Countdown';
+import { Hand } from '../components/Hand';
 import { HoldToSee } from '../components/HoldToSee';
+import { Dossier, MissionTable, MissionText } from '../components/Mission';
 import { nameOf, Players } from '../components/Players';
 import { RoleInfo } from '../components/RoleInfo';
 import { Button, Panel } from '../components/ui';
@@ -14,14 +16,21 @@ import { GameOver } from './GameOver';
 export function Game({ view, game }: { view: PlayerView; game: GameView }) {
   const { you, phase } = game;
   if (phase === 'gameOver') return <GameOver view={view} game={game} />;
+  const inTrick = phase === 'missionSelect' || phase === 'playing' || phase === 'trickResult';
   return (
-    <main className="mx-auto max-w-md space-y-3 p-3">
-      <Score game={game} view={view} />
+    <main className="mx-auto flex min-h-[calc(100dvh-3rem)] max-w-xl flex-col gap-3 px-3 pt-2 short:gap-1.5 short:pt-1 pb-[max(0.75rem,env(safe-area-inset-bottom))] short:pb-[max(0.25rem,env(safe-area-inset-bottom))]">
+      <Progress game={game} view={view} />
       <Players view={view} game={game} />
-      {(phase === 'missionSelect' || phase === 'playing' || phase === 'trickResult') && <TableCentre view={view} game={game} />}
-      {/* Keyed by step, so a half-made choice never carries over into the next turn. */}
-      {you ? <YourPart key={view.step} view={view} game={game} you={you} /> : <p className="text-center text-slate-400">You're watching. You'll get a seat after this game if there's room.</p>}
-      {you && phase !== 'roleReveal' && (
+      <div className="flex flex-1 flex-col justify-center gap-3 short:gap-1.5">
+        {inTrick && <MissionTable view={view} game={game} />}
+        {inTrick && you?.missionOffer && <MissionChoice offer={you.missionOffer} />}
+        {you && phase === 'roleReveal' && <RoleReveal game={game} you={you} />}
+        {you && phase === 'discussion' && <Discussion view={view} done={game.seats[you.seat]!.done} />}
+        {you && phase === 'vote' && <Vote view={view} you={you} />}
+        {!you && <p className="text-center text-paper/80">You're watching. You'll get a seat after this game if there's room.</p>}
+      </div>
+      {you && inTrick && <Turn step={view.step} game={game} you={you} />}
+      {you && !inTrick && phase !== 'roleReveal' && (
         <HoldToSee label="Hold to see your role">
           <RoleInfo role={you.role} game={game} />
         </HoldToSee>
@@ -30,161 +39,109 @@ export function Game({ view, game }: { view: PlayerView; game: GameView }) {
   );
 }
 
-function Score({ view, game }: { view: PlayerView; game: GameView }) {
+function Progress({ view, game }: { view: PlayerView; game: GameView }) {
+  const left = game.maxTricks - game.tricksPlayed;
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-3 text-sm">
-      <span>
-        Missions {game.missionsCompleted}/{game.missionTarget}
+    <div className="flex items-center justify-between gap-3">
+      <span className="flex items-center gap-2">
+        <span className="font-pixel text-base whitespace-nowrap">
+          Missions {game.missionsCompleted}/{game.missionTarget}
+        </span>
+        <span aria-hidden className="flex gap-[3px]">
+          {Array.from({ length: game.missionTarget }, (_, i) => (
+            <span key={i} className={`h-3.5 w-2 border-2 border-ink ${i < game.missionsCompleted ? 'bg-lamp' : 'bg-table-deep'}`} />
+          ))}
+        </span>
       </span>
-      <span>{game.maxTricks - game.tricksPlayed} tricks left</span>
-      <span>Reveal at {game.revealThreshold} intel</span>
-      <Countdown view={view} />
+      {game.phase !== 'trickResult' && <Countdown view={view} />}
+      <span className="whitespace-nowrap text-paper/80">{left === 1 ? '1 trick left' : `${left} tricks left`}</span>
     </div>
   );
 }
 
-function MissionText({ id }: { id: MissionId }) {
-  const mission = missionById(id);
-  return (
-    <span className="flex flex-1 items-center justify-between gap-2 text-left">
-      <span>{mission.text}</span>
-      <span className="flex shrink-0 items-center gap-1 text-xs">
-        Trump <SuitTag suit={mission.trump} />
-      </span>
-    </span>
-  );
-}
-
-function TableCentre({ view, game }: { view: PlayerView; game: GameView }) {
-  const { trickResult: result } = game;
-  if (!game.activeMission) {
-    return game.leader === view.you.seat ? null : <Panel className="text-center">{nameOf(view, game.leader)} is choosing a mission</Panel>;
-  }
-  return (
-    <Panel className="space-y-3">
-      <div aria-label="Mission" role="group" className="font-semibold">
-        <MissionText id={game.activeMission} />
-      </div>
-      <ol aria-label="Trick" className="flex min-h-24 justify-center gap-2">
-        {game.trick.map((p, i) => (
-          <li key={p.seat} className="flex w-14 flex-col items-center gap-0.5 text-xs">
-            <span className="text-slate-400">{i + 1}</span>
-            <CardFace card={p.card} className={result?.winner === p.seat ? 'ring-3 ring-amber-400' : ''} />
-            <span className="w-full truncate text-center">{nameOf(view, p.seat)}</span>
-            {p.wagered && <span className="font-bold text-amber-400">Wager</span>}
-          </li>
-        ))}
-      </ol>
-      {result && (
-        <p role="status" className="text-center">
-          Mission {result.missionSucceeded ? 'succeeded' : 'failed'}. {nameOf(view, result.winner)} won the trick and {result.tokens} intel.
-        </p>
-      )}
-    </Panel>
-  );
-}
-
-function YourPart({ view, game, you }: { view: PlayerView; game: GameView; you: OwnView }) {
+function MissionChoice({ offer }: { offer: string[] }) {
   const act = useGame((s) => s.act);
-  const done = game.seats[you.seat]!.done;
-  switch (game.phase) {
-    case 'roleReveal':
-      return <RoleReveal game={game} you={you} done={done} />;
-    case 'discussion':
-      return (
-        <Panel className="space-y-3">
-          <h2 className="text-lg font-semibold">Who is the Insider?</h2>
-          <p className="text-sm text-slate-300">Talk it over. The vote starts when everyone is ready{view.deadline === null ? '' : ' or time runs out'}.</p>
-          <Button className="w-full" disabled={done} onClick={() => act({ type: 'readyToVote' })}>
-            {done ? 'Waiting for the others…' : 'Ready to vote'}
+  return (
+    <Dossier tab="Choose a mission">
+      <div className="space-y-2">
+        {offer.map((id) => (
+          <Button key={id} className="w-full" faceClass="!bg-paper !px-3 py-2" onClick={() => act({ type: 'chooseMission', missionId: id })}>
+            <MissionText id={id} />
           </Button>
-        </Panel>
-      );
-    case 'vote':
-      return <Vote view={view} you={you} />;
-    default:
-      return (
-        <>
-          {you.missionOffer && (
-            <Panel className="space-y-2">
-              <h2 className="font-semibold">Choose a mission</h2>
-              <p className="text-sm text-slate-400">Don't tell anyone about the one you discard.</p>
-              {you.missionOffer.map((id) => (
-                <Button key={id} variant="secondary" className="flex w-full items-center py-2" onClick={() => act({ type: 'chooseMission', missionId: id })}>
-                  <MissionText id={id} />
-                </Button>
-              ))}
-            </Panel>
-          )}
-          <Hand game={game} you={you} />
-        </>
-      );
-  }
+        ))}
+      </div>
+      <p className="mt-2 text-center">The one you don't pick stays secret.</p>
+    </Dossier>
+  );
 }
 
-function RoleReveal({ game, you, done }: { game: GameView; you: OwnView; done: boolean }) {
+function RoleReveal({ game, you }: { game: GameView; you: OwnView }) {
   const act = useGame((s) => s.act);
   const [seen, setSeen] = useState(false);
+  const { done } = game.seats[you.seat]!;
   return (
-    <Panel className="space-y-3">
-      <h2 className="text-lg font-semibold">Your secret role</h2>
-      <HoldToSee label="Press and hold to see your role" onSeen={() => setSeen(true)}>
-        <RoleInfo role={you.role} game={game} />
-      </HoldToSee>
-      <Button className="w-full" disabled={!seen || done} onClick={() => act({ type: 'ackRole' })}>
-        {done ? 'Waiting for the others…' : 'I know my role'}
-      </Button>
-    </Panel>
+    <Dossier tab="Top secret">
+      <div className="space-y-4 px-2 py-4 text-center">
+        <h2 className="text-2xl font-bold">Your secret role</h2>
+        <p>Make sure nobody else can see your screen.</p>
+        <HoldToSee label="Press and hold to see it" className="w-full" onSeen={() => setSeen(true)}>
+          <RoleInfo role={you.role} game={game} />
+        </HoldToSee>
+        <Button className="w-full" disabled={!seen || done} onClick={() => act({ type: 'ackRole' })}>
+          {done ? 'Waiting for the others…' : 'I know my role'}
+        </Button>
+      </div>
+    </Dossier>
   );
 }
 
-function Hand({ game, you }: { game: GameView; you: OwnView }) {
+function Turn({ step, game, you }: { step: number; game: GameView; you: OwnView }) {
   const act = useGame((s) => s.act);
-  const [selected, setSelected] = useState<CardId | null>(null);
-  const [wager, setWager] = useState(false);
+  // Tied to its step, so a half-made choice never carries over into the next turn.
+  const [choice, setChoice] = useState<{ step: number; card: CardId | null; wager: boolean }>({ step, card: null, wager: false });
+  const { card: selected, wager } = choice.step === step ? choice : { card: null, wager: false };
+  const setSelected = (card: CardId | null) => setChoice({ step, card, wager });
+  const setWager = (on: boolean) => setChoice({ step, card: selected, wager: on });
   const myTurn = you.legal.length > 0;
   const led = game.trick[0] && printedSuit(game.trick[0].card);
   const couldFollow = you.hand.some((c) => printedSuit(c) === led);
   /** Only the Insider ever has a legal card that breaks suit. */
   const breaksSuit = (c: CardId) => myTurn && couldFollow && you.legal.includes(c) && printedSuit(c) !== led;
+  const wagering = wager && you.canWager;
 
   return (
-    <div className="space-y-3">
-      <p className="text-center text-sm">{myTurn ? <strong className="text-amber-400">Your turn. Pick a card.</strong> : 'Your hand'}</p>
-      <div role="group" aria-label="Your hand" className="flex flex-wrap justify-center gap-1">
-        {you.hand.map((c) => (
-          <button
-            key={c}
-            type="button"
-            aria-pressed={selected === c}
-            disabled={!you.legal.includes(c)}
-            onClick={() => setSelected(selected === c ? null : c)}
-            className={`relative rounded ${selected === c ? '-translate-y-1 ring-3 ring-amber-400' : ''} ${myTurn ? 'disabled:opacity-35' : ''}`}
-          >
-            <CardFace card={c} />
-            {breaksSuit(c) && (
-              <span className="absolute -top-1 -right-1 rounded-full bg-red-700 px-1 text-xs text-white">
-                <span aria-hidden>!</span>
-                <span className="sr-only">breaks suit</span>
-              </span>
-            )}
-          </button>
-        ))}
+    <div>
+      {myTurn && <p className="hard-text-shadow text-center font-pixel text-lg text-lamp">Your turn. Pick a card.</p>}
+      <Hand cards={you.hand} legal={you.legal} selected={selected} risky={breaksSuit} onSelect={(c) => setSelected(selected === c ? null : c)} />
+      <div className="mt-3 flex items-stretch gap-2 short:mt-2">
+        <HoldToSee label="Role" className="shrink-0">
+          <RoleInfo role={you.role} game={game} />
+        </HoldToSee>
+        {you.canWager && (
+          <label className="flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-[6px] border-2 border-ink bg-table-deep px-2 has-[:checked]:bg-lamp has-[:checked]:text-ink has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-lamp">
+            <input type="checkbox" className="size-5 accent-ink" checked={wager} onChange={(e) => setWager(e.target.checked)} />
+            Wager
+            <span className="sr-only"> 1 intel</span>
+          </label>
+        )}
+        <Button className="min-w-0 flex-1" faceClass="!px-2" disabled={!selected} onClick={() => selected && act({ type: 'playCard', card: selected, wager: wagering })}>
+          {selected ? `Play ${cardName(selected)}${wagering ? ' as trump' : ''}` : myTurn ? 'Play a card' : you.missionOffer ? 'Choose a mission first' : 'Wait'}
+        </Button>
       </div>
-      {myTurn && (
-        <div className="flex items-center gap-3">
-          {you.canWager && (
-            <label className="flex min-h-11 items-center gap-2 text-sm">
-              <input type="checkbox" className="size-5" checked={wager} onChange={(e) => setWager(e.target.checked)} />
-              Wager 1 intel
-            </label>
-          )}
-          <Button className="flex-1" disabled={!selected} onClick={() => selected && act({ type: 'playCard', card: selected, wager: wager && you.canWager })}>
-            {selected ? `Play ${cardName(selected)}${wager && you.canWager ? ' as trump' : ''}` : 'Play a card'}
-          </Button>
-        </div>
-      )}
     </div>
+  );
+}
+
+function Discussion({ view, done }: { view: PlayerView; done: boolean }) {
+  const act = useGame((s) => s.act);
+  return (
+    <Panel className="space-y-3 text-center">
+      <h2 className="hard-text-shadow text-2xl">Who is the Insider?</h2>
+      <p>Talk it over. The vote starts when everyone is ready{view.deadline === null ? '' : ' or time runs out'}.</p>
+      <Button className="w-full" disabled={done} onClick={() => act({ type: 'readyToVote' })}>
+        {done ? 'Waiting for the others…' : 'Ready to vote'}
+      </Button>
+    </Panel>
   );
 }
 
@@ -197,15 +154,18 @@ function Vote({ view, you }: { view: PlayerView; you: OwnView }) {
   return (
     <Panel className="space-y-3">
       <fieldset className="space-y-2">
-        <legend className="mb-2 text-lg font-semibold">Vote for the Insider</legend>
+        <legend className="hard-text-shadow mb-2 text-2xl">Vote for the Insider</legend>
         {you.voteTargets.map((seat) => (
-          <label key={seat} className="flex min-h-11 items-center gap-3 rounded border border-slate-600 px-3 has-[:checked]:border-amber-400">
-            <input type="radio" name="vote" className="size-5" checked={target === seat} onChange={() => setTarget(seat)} />
+          <label
+            key={seat}
+            className="flex min-h-12 cursor-pointer items-center gap-3 rounded-[6px] border-2 border-ink bg-table-deep px-3 font-pixel text-lg has-[:checked]:bg-lamp has-[:checked]:text-ink has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-lamp"
+          >
+            <input type="radio" name="vote" className="size-5 accent-ink" checked={target === seat} onChange={() => setTarget(seat)} />
             {nameOf(view, seat)}
           </label>
         ))}
       </fieldset>
-      <Button className="w-full" disabled={target === null} onClick={() => target !== null && act({ type: 'castVote', targets: [target] })}>
+      <Button variant="danger" className="w-full" disabled={target === null} onClick={() => target !== null && act({ type: 'castVote', targets: [target] })}>
         {target === null ? 'Pick a player' : `Accuse ${nameOf(view, target)}`}
       </Button>
     </Panel>

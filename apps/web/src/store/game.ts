@@ -1,9 +1,11 @@
 import { create } from 'zustand';
 import type { Action } from '@inside-job/engine';
-import type { ClientMessage, PlayerView, ServerMessage } from '@inside-job/protocol';
+import type { ClientMessage, PlayerView, RoomEvent, ServerMessage } from '@inside-job/protocol';
 import { RoomSocket } from '../net/socket';
 import type { SocketStatus } from '../net/socket';
+import { playCue } from '../lib/sound';
 import { storage } from '../lib/storage';
+import { usePrefs } from './prefs';
 
 export interface Toast {
   id: number;
@@ -19,6 +21,8 @@ interface GameStore {
   /** The latest snapshot only. Never keep older ones: past tricks must not be recoverable. */
   view: PlayerView | null;
   toasts: Toast[];
+  /** Big text over the table for a moment. */
+  announcement: Toast | null;
   fatal: Fatal;
   connect(code: string, nickname: string): void;
   disconnect(): void;
@@ -32,7 +36,30 @@ interface GameStore {
 let socket: RoomSocket | null = null;
 let toastId = 0;
 
+const isMyTurn = (view: PlayerView | null) => {
+  const game = view?.game;
+  return !!game?.you && game.turn === game.you.seat && (game.phase === 'missionSelect' || game.phase === 'playing');
+};
+
+/** Sounds for what everyone just saw, plus one when it becomes your turn. */
+function sounds(before: PlayerView | null, view: PlayerView, events: RoomEvent[]) {
+  if (!usePrefs.getState().sound) return;
+  for (const e of events) {
+    if (e.type === 'cardPlayed') playCue(e.wagered ? 'wager' : 'card');
+    if (e.type === 'trickResolved') playCue(e.result.missionSucceeded ? 'success' : 'failure');
+    if (e.type === 'roleRevealed') playCue('reveal');
+    if (e.type === 'gameOver') playCue(view.you.seat === null || e.outcome.winners.includes(view.you.seat) ? 'win' : 'lose');
+  }
+  if (isMyTurn(view) && !isMyTurn(before)) playCue('turn');
+}
+
 export const useGame = create<GameStore>((set, get) => {
+  function announce(text: string) {
+    const announcement = { id: ++toastId, text };
+    set({ announcement });
+    setTimeout(() => get().announcement === announcement && set({ announcement: null }), 2200);
+  }
+
   function onMessage(code: string, m: ServerMessage) {
     switch (m.type) {
       case 'welcome':
@@ -40,8 +67,13 @@ export const useGame = create<GameStore>((set, get) => {
         set({ fatal: null });
         break;
       case 'state':
+        sounds(get().view, m.view, m.events);
         set({ view: m.view });
         for (const e of m.events) {
+          if (e.type === 'roleRevealed') {
+            const mine = e.seat === m.view.you.seat;
+            announce(`${mine ? 'You are' : `${m.view.seats[e.seat]?.name} is`} ${e.role === 'insider' ? 'the Insider!' : 'an Agent'}`);
+          }
           if (e.type !== 'hostChanged') continue;
           get().toast(e.seat === m.view.you.seat ? 'You are now the host' : `${m.view.seats[e.seat]?.name} is now the host`);
         }
@@ -61,6 +93,7 @@ export const useGame = create<GameStore>((set, get) => {
     failures: 0,
     view: null,
     toasts: [],
+    announcement: null,
     fatal: null,
 
     connect(code, nickname) {
@@ -87,7 +120,7 @@ export const useGame = create<GameStore>((set, get) => {
       const s = socket;
       socket = null;
       s?.stop();
-      set({ view: null, status: 'closed' });
+      set({ view: null, status: 'closed', announcement: null });
     },
 
     send(msg) {

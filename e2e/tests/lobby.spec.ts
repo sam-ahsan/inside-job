@@ -39,7 +39,11 @@ test('create a room, join by link and by code, refresh, and leave', async ({ bro
 
   // The host leaves; the next player takes over.
   sam.on('dialog', (d) => d.accept());
-  await sam.getByRole('button', { name: 'Leave' }).click();
+  await sam.getByRole('button', { name: 'Rules' }).click();
+  await expect(sam.getByRole('dialog', { name: 'How to play' })).toContainText("Don't say what is or isn't in your hand");
+  await sam.keyboard.press('Escape');
+  await sam.getByRole('button', { name: 'Menu' }).click();
+  await sam.getByRole('button', { name: 'Leave room' }).click();
   await expect(alex.getByText('You are now the host')).toBeVisible();
   await expect(alex.getByRole('button', { name: 'Kick Kim' })).toBeVisible();
 

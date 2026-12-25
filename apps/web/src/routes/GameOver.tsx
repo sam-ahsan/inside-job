@@ -1,9 +1,13 @@
+import { motion } from 'motion/react';
 import type { EndReason, GameView, SeatId } from '@inside-job/engine';
 import type { PlayerView } from '@inside-job/protocol';
 import { useGame } from '../store/game';
-import { cardName, CardFace } from '../components/cards';
+import { spring } from '../theme';
+import { cardName, CardFace, Intel } from '../components/cards';
+import { Dossier } from '../components/Mission';
+import { PixelIcon } from '../components/PixelIcon';
 import { nameOf, ROLE_NAME } from '../components/Players';
-import { Button, Panel } from '../components/ui';
+import { Button, Panel, Tag } from '../components/ui';
 
 function why(reason: EndReason, agentsWon: boolean): string {
   if (reason === 'intel') return 'The Insider collected enough intel.';
@@ -16,45 +20,75 @@ export function GameOver({ view, game }: { view: PlayerView; game: GameView }) {
   const { outcome, votes, hands, suitBreaks } = game.gameOver!;
   const agentsWon = outcome.side === 'agents';
   return (
-    <main className="mx-auto max-w-md space-y-4 p-4">
+    <main className="mx-auto max-w-md space-y-4 px-4 pt-5 pb-8">
       <header className="text-center">
-        <h1 className="text-3xl font-bold text-amber-400">{agentsWon ? 'The Agents win' : 'The Insider wins'}</h1>
-        <p className="mt-1 text-slate-300">{why(outcome.reason, agentsWon)}</p>
+        <motion.h1
+          initial={{ scale: 2, opacity: 0, rotate: 0 }}
+          animate={{ scale: 1, opacity: 1, rotate: -3 }}
+          transition={spring.bouncy}
+          className={`mx-auto w-fit rounded-[6px] border-4 border-ink px-4 py-2 text-3xl font-bold text-paper ${agentsWon ? 'bg-suit-blue' : 'bg-stamp'}`}
+        >
+          {agentsWon ? 'The Agents win' : 'The Insider wins'}
+        </motion.h1>
+        <p className="mt-3">{why(outcome.reason, agentsWon)}</p>
       </header>
-      <Panel>
-        <ul aria-label="Results" className="space-y-3">
+      <Dossier tab="Case file">
+        <ul aria-label="Results" className="divide-y-2 divide-manila-dark">
           {game.seats.map((s, i) => {
             const seat = i as SeatId;
             const vote = votes?.[seat];
             return (
-              <li key={seat}>
-                <p className="flex justify-between gap-2">
-                  <span className="truncate font-semibold">{nameOf(view, seat)}</span>
-                  <span>
+              <li key={seat} className="flex items-center gap-3 py-2">
+                <PixelIcon name={s.role!} size={36} className={s.role === 'insider' ? 'text-stamp' : 'text-suit-blue'} />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-pixel text-lg leading-tight font-semibold">{nameOf(view, seat)}</p>
+                  <p className="leading-tight">
                     {ROLE_NAME[s.role!]}
-                    {outcome.winners.includes(seat) && <strong className="text-amber-400"> · Winner</strong>}
-                  </span>
-                </p>
-                <p className="text-sm text-slate-400">
-                  {s.intel} intel
-                  {vote && ` · ${vote.length ? `voted for ${vote.map((v) => view.seats[v]?.name).join(', ')}` : "didn't vote"}`}
-                </p>
-                <div className="mt-1 flex flex-wrap gap-1">
-                  {hands[seat]!.map((c) => (
-                    <CardFace key={c} card={c} />
-                  ))}
+                    {vote && `, ${vote.length ? `voted for ${vote.map((v) => view.seats[v]?.name).join(', ')}` : "didn't vote"}`}
+                  </p>
+                  <p className="mt-1 flex items-center gap-1.5">
+                    <span className="rounded-[3px] bg-ink px-1.5 py-0.5">
+                      <Intel n={s.intel} />
+                    </span>
+                    {outcome.winners.includes(seat) && <Tag className="bg-lamp text-ink">Winner</Tag>}
+                  </p>
                 </div>
+                {/* Only the last cards are of interest; after an early win there are too many to show. */}
+                {hands[seat]!.length <= 2 && (
+                  <span className="flex gap-1">
+                    {hands[seat]!.map((c) => (
+                      <CardFace key={c} small card={c} />
+                    ))}
+                  </span>
+                )}
               </li>
             );
           })}
         </ul>
-      </Panel>
+      </Dossier>
+      {hands[0]!.length > 2 && (
+        <Panel>
+          <details>
+            <summary className="min-h-8 cursor-pointer font-pixel text-lg">Cards left in hand</summary>
+            {hands.map((hand, i) => (
+              <div key={i} className="mt-2">
+                <p>{nameOf(view, i as SeatId)}</p>
+                <div className="mt-1 flex flex-wrap gap-1">
+                  {hand.map((c) => (
+                    <CardFace key={c} small card={c} />
+                  ))}
+                </div>
+              </div>
+            ))}
+          </details>
+        </Panel>
+      )}
       <Panel>
-        <h2 className="mb-2 text-lg font-semibold">Caught breaking suit</h2>
+        <h2 className="mb-1 text-lg">Broken suits</h2>
         {suitBreaks.length === 0 ? (
-          <p className="text-slate-300">The Insider followed suit whenever they could.</p>
+          <p className="text-paper/85">The Insider followed suit whenever they could.</p>
         ) : (
-          <ul className="space-y-1 text-sm">
+          <ul className="space-y-1">
             {suitBreaks.map((b) => (
               <li key={b.trick}>
                 Trick {b.trick}: {nameOf(view, b.seat)} played {cardName(b.card)} when {b.led} was led.
@@ -73,7 +107,7 @@ export function GameOver({ view, game }: { view: PlayerView; game: GameView }) {
           </Button>
         </div>
       ) : (
-        <p className="text-center text-slate-400">Waiting for the host…</p>
+        <p className="text-center text-paper/80">Waiting for the host…</p>
       )}
     </main>
   );

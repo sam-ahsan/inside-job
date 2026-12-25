@@ -3,6 +3,7 @@ import { ROOM_CODE_RE, sanitizeNickname } from '@inside-job/protocol';
 import { ApiError, createRoom } from '../lib/api';
 import { navigate } from '../lib/router';
 import { storage } from '../lib/storage';
+import { PixelIcon } from '../components/PixelIcon';
 import { Button, inputClass, NicknameField, Panel } from '../components/ui';
 
 export function Home() {
@@ -39,8 +40,11 @@ export function Home() {
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-4 p-4">
       <header className="text-center">
-        <h1 className="text-4xl font-bold text-amber-400">Inside Job</h1>
-        <p className="mt-1 text-slate-300">Win the missions. Find the Insider. 3–5 players.</p>
+        <PixelIcon name="insider" size={90} className="text-lamp drop-shadow-[4px_4px_0_var(--color-ink)]" />
+        <h1 className="mt-2 text-6xl leading-none font-bold text-paper" style={{ textShadow: '4px 4px 0 var(--color-ink)' }}>
+          Inside Job
+        </h1>
+        <p className="mt-3 text-xl text-balance">Win the missions. Find the Insider. 3–5 players.</p>
       </header>
       <Panel className="space-y-4">
         <NicknameField value={nickname} onChange={setNickname} />
@@ -67,7 +71,7 @@ export function Home() {
         </form>
       </Panel>
       {error && (
-        <p role="alert" className="rounded bg-red-900 px-4 py-3 text-center">
+        <p role="alert" className="rounded-[6px] border-2 border-ink bg-stamp px-4 py-3 text-center">
           {error}
         </p>
       )}

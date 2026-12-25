@@ -10,8 +10,11 @@
     "typecheck": "tsc -p tsconfig.json"
   },
   "dependencies": {
+    "@fontsource-variable/pixelify-sans": "5.3.1",
+    "@fontsource/vt323": "5.3.1",
     "@inside-job/engine": "workspace:*",
     "@inside-job/protocol": "workspace:*",
+    "motion": "14.3.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "zustand": "5.0.15"

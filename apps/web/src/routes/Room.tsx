@@ -5,6 +5,8 @@ import { storage } from '../lib/storage';
 import { useGame } from '../store/game';
 import type { Fatal } from '../store/game';
 import { ConnectionBadge } from '../components/ConnectionBadge';
+import { HelpSheet } from '../components/HelpSheet';
+import { SettingsSheet } from '../components/SettingsSheet';
 import { Button, NicknameField, Panel } from '../components/ui';
 import { Game } from './Game';
 import { Lobby } from './Lobby';
@@ -25,7 +27,7 @@ function Message({ title, body }: { title: string; body: string }) {
     <Centered>
       <Panel className="text-center">
         <h1 className="text-2xl font-bold">{title}</h1>
-        <p className="mt-2 text-slate-300">{body}</p>
+        <p className="mt-2 text-paper/85">{body}</p>
         <Button className="mt-4 w-full" onClick={() => navigate('/')}>
           Back to home
         </Button>
@@ -38,6 +40,7 @@ export function Room({ code }: { code: string }) {
   // A first-time visitor on a shared link picks a name before taking a seat.
   const [nickname, setNickname] = useState(storage.nickname);
   const [draft, setDraft] = useState('');
+  const [sheet, setSheet] = useState<'help' | 'settings' | null>(null);
   const { view, fatal, connect, disconnect, send } = useGame();
   const valid = ROOM_CODE_RE.test(code);
 
@@ -85,14 +88,20 @@ export function Room({ code }: { code: string }) {
 
   return (
     <div>
-      <header className="flex h-14 items-center justify-between gap-2 border-b border-slate-700 px-4">
-        <span className="font-bold text-amber-400">Inside Job</span>
+      <header className="flex h-12 items-center gap-3 border-b-2 border-ink bg-table-deep/90 pr-1 pl-3">
+        <span className="hard-text-shadow font-pixel text-xl font-bold text-lamp">Inside Job</span>
         <ConnectionBadge />
-        <Button variant="secondary" onClick={leave}>
-          Leave
+        <span className="flex-1" />
+        <Button variant="secondary" className="!min-h-9 text-sm" faceClass="!min-h-8 !px-3" onClick={() => setSheet('help')}>
+          Rules
+        </Button>
+        <Button variant="secondary" className="!min-h-9 text-sm" faceClass="!min-h-8 !px-3" onClick={() => setSheet('settings')}>
+          Menu
         </Button>
       </header>
-      {view?.game ? <Game view={view} game={view.game} /> : view ? <Lobby view={view} /> : <p className="mt-24 text-center text-slate-400">Connecting to room {code}…</p>}
+      {sheet === 'help' && <HelpSheet onClose={() => setSheet(null)} />}
+      {sheet === 'settings' && <SettingsSheet onClose={() => setSheet(null)} onLeave={leave} />}
+      {view?.game ? <Game view={view} game={view.game} /> : view ? <Lobby view={view} /> : <p className="mt-24 text-center text-paper/80">Connecting to room {code}…</p>}
     </div>
   );
 }

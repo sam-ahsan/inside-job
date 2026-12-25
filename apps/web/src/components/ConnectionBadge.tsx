@@ -1,13 +1,19 @@
 import { useGame } from '../store/game';
 
-/** Small connection indicator; text, not just color. */
+/** Says so when the connection is down; just a small light otherwise. */
 export function ConnectionBadge() {
   const status = useGame((s) => s.status);
   const failures = useGame((s) => s.failures);
-  const text =
-    status === 'open' ? 'Connected' : status === 'offline' ? "You're offline" : failures >= 5 ? 'Server busy, retrying…' : status === 'connecting' ? 'Connecting…' : 'Reconnecting…';
+  if (status === 'open') {
+    return (
+      <span role="status" className="size-2.5 rounded-[2px] bg-success" title="Connected">
+        <span className="sr-only">Connected</span>
+      </span>
+    );
+  }
+  const text = status === 'offline' ? "You're offline" : failures >= 5 ? 'Server busy, retrying…' : status === 'connecting' ? 'Connecting…' : 'Reconnecting…';
   return (
-    <span role="status" className="text-xs text-slate-400">
+    <span role="status" className="text-lamp">
       {text}
     </span>
   );

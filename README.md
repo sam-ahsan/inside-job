@@ -4,7 +4,7 @@ A real-time browser game for 3–5 players: win missions by taking tricks while 
 
 The rules and design are in [INSIDE_JOB_DESIGN.md](INSIDE_JOB_DESIGN.md). What was copied from President, and what was changed, is in [docs/REUSE.md](docs/REUSE.md).
 
-**Status:** M3. Three to five players, any mix of people and bots, can play the full standard game. The look is a placeholder; the real theme, sound and help panel come next.
+**Status:** M4. The full standard game for three to five players, any mix of people and bots, with its own look, sound and rules panel. It hasn't been deployed yet.
 
 ## Run it locally
 
@@ -22,6 +22,31 @@ You need Node 22 and pnpm.
 | `pnpm deploy:dry` | Builds and validates the Worker bundle without deploying |
 
 `TIMER_SCALE` (via `wrangler dev --var` or `apps/server/.dev.vars`) multiplies every timeout, for testing.
+
+## Deploy to Cloudflare
+
+Cloudflare builds and deploys from GitHub. There are no secrets or variables to set, and the database is created by the first deploy.
+
+1. Push this repository to GitHub, with `main` as the default branch.
+2. In the [Cloudflare dashboard](https://dash.cloudflare.com), open **Workers & Pages**, choose **Create application**, then **GitHub**, and pick the repository.
+3. Fill in the build settings:
+
+   | Setting | Value |
+   | --- | --- |
+   | Worker name | `inside-job` (it must match `name` in `apps/server/wrangler.jsonc`, or the build fails) |
+   | Production branch | `main` |
+   | Root directory | `apps/server` |
+   | Build command | `pnpm -w build` |
+   | Deploy command | `npx wrangler deploy` |
+
+4. Choose **Save and Deploy**. The game is then at `https://inside-job.<your-subdomain>.workers.dev`.
+5. Check it: `/api/health` should answer, and a room with two bots should play a full trick.
+
+After that, every push to `main` deploys. If a build says a package is missing, put `pnpm install --frozen-lockfile &&` in front of the build command. Cloudflare's docs don't say where it installs packages when the root directory is a subfolder.
+
+Bots think for about 1 ms per move, and up to about 4 ms on the first one, measured on a laptop. Cloudflare's free plan allows 10 ms of CPU per request. If the Worker's logs show "Exceeded CPU", lower `PLAYOUTS` in `packages/engine/src/bots/standard.ts`.
+
+GitHub Actions (`.github/workflows/ci.yml`) only runs the checks. It doesn't deploy.
 
 ## Layout
 

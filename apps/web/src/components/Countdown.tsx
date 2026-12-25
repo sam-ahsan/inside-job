@@ -15,7 +15,7 @@ export function Countdown({ view }: { view: PlayerView }) {
   }, [deadline, serverNow]);
   if (left === null) return null;
   return (
-    <span role="timer" className="tabular-nums text-slate-300">
+    <span role="timer" className={`font-pixel text-base tabular-nums ${left <= 10 ? 'text-lamp' : ''}`}>
       {Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}
     </span>
   );
