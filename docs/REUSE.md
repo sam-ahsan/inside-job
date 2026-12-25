@@ -10,7 +10,7 @@ Audit of `~/dev/president` at commit `b04a865`, as asked for in section 2 of the
 | Guest identity, reconnect | `hello()` in `packages/room/src/logic.ts`, `apps/web/src/lib/storage.ts` | Same design: a random 128-bit token per seat, kept in localStorage. Meets section 7: it is never broadcast, and a matching name gives no access |
 | Room actor, storage, hibernation, alarm | `apps/server/src/room/RoomDO.ts` | Shell copied: hibernating sockets, one JSON row in SQLite, one alarm for a list of deadlines |
 | Message envelope | `packages/protocol/src/{client,view}.ts` | Same style: flat `{ type, ... }` messages checked by zod, and `welcome` / `state` / `error` replies with full snapshots. No `reqId`; see "Stale and duplicate actions" |
-| Per-player filtering | `packages/engine/src/view.ts`, `buildView` | Rewritten (`viewFor`, M1) |
+| Per-player filtering | `packages/engine/src/view.ts`, `buildView` | Rewritten as `viewFor` in `packages/engine/src/view.ts` |
 | Card, hand, table components | `apps/web/src/components/{Card,Hand,Pile,OpponentSeat}.tsx`, `cards/fanLayout.ts` | Adapt in M4. The PNG faces can't be used: they are French suits, and this game has four coloured suits numbered 1–13 |
 | Theme, fonts, sound, animation | `apps/web/src/{index.css,theme.ts}`, `lib/sound.ts`, `components/ui.tsx` | Adapt in M4. Until then the UI is plain Tailwind |
 | Rules panel | `apps/web/src/components/RulesEditor.tsx` | Copy the pattern in M2 |
@@ -30,10 +30,13 @@ Fixed in M0:
 - **Missing host.** If the creator never joins their own room, nobody ever becomes host. Our deadline runs whenever the host is missing, including before they arrive, and someone else is there.
 - **Loose view schemas.** zod's `z.object` drops unknown fields, so a leaked secret would vanish before a test saw it. Server message schemas are strict here, and the tests also check the raw text.
 
+Fixed in M1:
+
+- **Guessable deals.** Each deal comes from one 32-bit seed. A player can try all 4 billion against their own hand and learn every other hand. Here that would reveal the Insider too. We use a 256-bit seed with ChaCha20 as the generator, so seeing part of its output doesn't help either.
+- **Past tricks in the view.** `played` and `lastCleared` show old cards. `viewFor` sends the current trick only, and the count of completed missions rather than which ones.
+
 To handle in later milestones:
 
-- **Guessable deals (M1).** Each deal comes from one 32-bit seed. A player can try all 4 billion against their own hand and learn every other hand. Here that would reveal the Insider too. Use a 128-bit seed.
-- **Past tricks in the view (M1).** `played` and `lastCleared` show old cards. The design forbids any trick history in client state.
 - **Stale and duplicate actions (M2).** President rejects an action whose `expectedVersion` isn't the latest room version, which also stops duplicates. But simultaneous votes would reject each other, and our `version` also moves when someone's connection drops. Turn actions will carry a turn number; `ackRole`, `readyToVote` and `castVote` will carry the game and phase, and repeats will be ignored.
 - **Bot delay from the deal seed (M3).** The delay is derived from the secret seed, so timing carries information about it. Use separate randomness.
 - **Automatic bots (M2).** A player who is gone for 20 seconds is played by a bot. The design says to wait until the host hands the seat over.
