@@ -2,6 +2,7 @@ import { MAX_PLAYERS, MIN_PLAYERS } from '@inside-job/engine';
 import type { SeatId } from '@inside-job/engine';
 import type { PlayerView } from '@inside-job/protocol';
 import { useGame } from '../store/game';
+import { ConfigEditor } from '../components/ConfigEditor';
 import { ShareCode } from '../components/ShareCode';
 import { Button, Panel } from '../components/ui';
 
@@ -50,11 +51,19 @@ export function Lobby({ view }: { view: PlayerView }) {
             </li>
           ))}
         </ol>
+        {view.spectators.length > 0 && <p className="mt-3 text-sm text-slate-400">Watching: {view.spectators.join(', ')}</p>}
       </Panel>
-      {/* Dealing arrives with the engine (M1) and the room server (M2). */}
-      <Button className="w-full" disabled>
-        {players < MIN_PLAYERS ? `Need ${MIN_PLAYERS - players} more to start` : 'Starting a game is coming soon'}
-      </Button>
+      <Panel>
+        <h2 className="mb-3 text-lg font-semibold">Settings</h2>
+        <ConfigEditor config={view.config} canEdit={view.you.isHost} />
+      </Panel>
+      {view.you.isHost ? (
+        <Button className="w-full" disabled={players < MIN_PLAYERS} onClick={() => send({ type: 'startGame' })}>
+          {players < MIN_PLAYERS ? `Need ${MIN_PLAYERS - players} more to start` : 'Start game'}
+        </Button>
+      ) : (
+        <p className="text-center text-slate-400">Waiting for the host to start…</p>
+      )}
     </main>
   );
 }

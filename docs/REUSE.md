@@ -35,11 +35,11 @@ Fixed in M1:
 - **Guessable deals.** Each deal comes from one 32-bit seed. A player can try all 4 billion against their own hand and learn every other hand. Here that would reveal the Insider too. We use a 256-bit seed with ChaCha20 as the generator, so seeing part of its output doesn't help either.
 - **Past tricks in the view.** `played` and `lastCleared` show old cards. `viewFor` sends the current trick only, and the count of completed missions rather than which ones.
 
-To handle in later milestones:
+Fixed in M2:
 
-- **Stale and duplicate actions (M2).** President rejects an action whose `expectedVersion` isn't the latest room version, which also stops duplicates. But simultaneous votes would reject each other, and our `version` also moves when someone's connection drops. Turn actions will carry a turn number; `ackRole`, `readyToVote` and `castVote` will carry the game and phase, and repeats will be ignored.
-- **Bot delay from the deal seed (M3).** The delay is derived from the secret seed, so timing carries information about it. Use separate randomness.
-- **Automatic bots (M2).** A player who is gone for 20 seconds is played by a bot. The design says to wait until the host hands the seat over.
+- **Stale and duplicate actions.** President rejects an action whose `expectedVersion` isn't the latest room version, which also stops duplicates. But simultaneous votes would reject each other, and our `version` also moves when a connection drops. Game actions carry `step` instead, which changes only when the turn or phase does. A repeated confirmation or vote gets `ALREADY_DONE`, which the client ignores.
+- **Automatic bots.** A player who is gone for 20 seconds is played by a bot. Here the game waits until the host hands the seat over, and the player takes it back by returning.
+- **Bot delay from the deal seed.** The delay is derived from the secret seed, so timing carries information about it. Ours comes from separate randomness.
 
 ## Other differences
 

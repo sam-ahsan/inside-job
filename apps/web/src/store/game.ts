@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import type { Action } from '@inside-job/engine';
 import type { ClientMessage, PlayerView, ServerMessage } from '@inside-job/protocol';
 import { RoomSocket } from '../net/socket';
 import type { SocketStatus } from '../net/socket';
@@ -22,6 +23,8 @@ interface GameStore {
   connect(code: string, nickname: string): void;
   disconnect(): void;
   send(msg: ClientMessage): void;
+  /** Make a move in the game, as of the state on screen. */
+  act(action: Action): void;
   toast(text: string): void;
   dismiss(id: number): void;
 }
@@ -47,7 +50,8 @@ export const useGame = create<GameStore>((set, get) => {
         if (m.code === 'ROOM_NOT_FOUND') set({ fatal: 'notFound' });
         else if (m.code === 'KICKED') set({ fatal: 'kicked' });
         else if (m.code === 'ROOM_FULL') set({ fatal: 'full' });
-        else get().toast(m.message);
+        // A double tap, or a move that crossed with someone else's: the new state says it all.
+        else if (m.code !== 'STALE' && m.code !== 'ALREADY_DONE') get().toast(m.message);
         break;
     }
   }
@@ -88,6 +92,11 @@ export const useGame = create<GameStore>((set, get) => {
 
     send(msg) {
       if (!socket?.send(msg)) get().toast('Not connected. Reconnecting…');
+    },
+
+    act(action) {
+      const { view } = get();
+      if (view) get().send({ type: 'game', step: view.step, action });
     },
 
     toast(text) {

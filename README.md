@@ -4,7 +4,7 @@ A real-time browser game for 3–5 players: win missions by taking tricks while 
 
 The rules and design are in [INSIDE_JOB_DESIGN.md](INSIDE_JOB_DESIGN.md). What was copied from President, and what was changed, is in [docs/REUSE.md](docs/REUSE.md).
 
-**Status:** M1. The lobby works, and the rules engine is complete and tested. The two aren't connected yet, so you can't play.
+**Status:** M2. Three to five people can play the full standard game. The look is a placeholder; bots for empty seats, the real theme and the help panel come next.
 
 ## Run it locally
 
@@ -27,7 +27,7 @@ You need Node 22 and pnpm.
 ```
 packages/engine    Pure rules, missions and per-player views. No I/O, clock or ambient randomness (enforced by ESLint).
 packages/protocol  zod schemas for every message and the PlayerView.
-packages/room      Pure room logic: seats, host, deadlines, views.
+packages/room      Pure room logic: seats, host, running a game, deadlines, views.
 apps/server        Worker router and RoomDO: sockets, storage, the alarm.
 apps/web           React SPA, built into apps/server/public.
 e2e                Playwright tests against `wrangler dev`.

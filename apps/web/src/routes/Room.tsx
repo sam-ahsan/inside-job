@@ -6,6 +6,7 @@ import { useGame } from '../store/game';
 import type { Fatal } from '../store/game';
 import { ConnectionBadge } from '../components/ConnectionBadge';
 import { Button, NicknameField, Panel } from '../components/ui';
+import { Game } from './Game';
 import { Lobby } from './Lobby';
 
 const FATAL_TEXT: Record<NonNullable<Fatal>, [title: string, body: string]> = {
@@ -74,9 +75,11 @@ export function Room({ code }: { code: string }) {
   if (fatal) return <Message title={FATAL_TEXT[fatal][0]} body={FATAL_TEXT[fatal][1]} />;
 
   function leave() {
-    if (!confirm('Leave this room?')) return;
+    const playing = !!view?.game && view.you.seat !== null;
+    if (!confirm(playing ? 'Leave this game? Open the same link to come back to your seat.' : 'Leave this room?')) return;
     send({ type: 'leave' });
-    storage.setToken(code, null);
+    // The seat in a running game stays yours, so keep the key to it.
+    if (!playing) storage.setToken(code, null);
     navigate('/');
   }
 
@@ -89,7 +92,7 @@ export function Room({ code }: { code: string }) {
           Leave
         </Button>
       </header>
-      {view ? <Lobby view={view} /> : <p className="mt-24 text-center text-slate-400">Connecting to room {code}…</p>}
+      {view?.game ? <Game view={view} game={view.game} /> : view ? <Lobby view={view} /> : <p className="mt-24 text-center text-slate-400">Connecting to room {code}…</p>}
     </div>
   );
 }
