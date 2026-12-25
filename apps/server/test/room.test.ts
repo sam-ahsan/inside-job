@@ -42,8 +42,8 @@ describe('lobby', () => {
   it('shows both players the same table, and never the other player token', async () => {
     const { host, guest, hostToken, guestToken } = await hostAndGuest();
     expect(host.view!.seats.slice(0, 2)).toEqual([
-      { seat: 0, name: 'Sam', connected: true, isHost: true },
-      { seat: 1, name: 'Alex', connected: true, isHost: false },
+      { seat: 0, name: 'Sam', connected: true, isBot: false, isHost: true },
+      { seat: 1, name: 'Alex', connected: true, isBot: false, isHost: false },
     ]);
     expect(guest.view).toMatchObject({ seats: host.view!.seats, you: { seat: 1, isHost: false } });
     expect(host.raw.join()).not.toContain(guestToken);

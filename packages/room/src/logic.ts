@@ -1,8 +1,8 @@
-import { applyAction, applyTimeout, MIN_PLAYERS, newGame, randomAction, SEED_WORDS, setBot, viewFor, waitingOn } from '@inside-job/engine';
+import { applyAction, applyTimeout, botAction, MIN_PLAYERS, newGame, remember, SEED_WORDS, setBot, viewFor, waitingOn } from '@inside-job/engine';
 import type { ApplyResult, SeatId } from '@inside-job/engine';
 import { sanitizeNickname } from '@inside-job/protocol';
 import type { ClientMessage, ErrorCode, PlayerView, RoomEvent, ServerMessage } from '@inside-job/protocol';
-import { seatOfToken } from './state.js';
+import { BOT_NAMES, openSeat, seatOfToken } from './state.js';
 import type { RoomState, SeatInfo, Timer } from './state.js';
 
 export const TIMEOUTS = {
@@ -121,10 +121,9 @@ function commit(room: RoomState, ctx: Ctx, out: Effects): Effects {
   out.changed = true;
   room.version += 1;
   if (!room.game) {
-    room.seats = room.seats.map((s) => {
-      const next = s ? undefined : room.spectators.shift();
-      return next ? { ...next, connected: true } : s;
-    });
+    for (let seat = openSeat(room); seat !== null && room.spectators.length > 0; seat = openSeat(room)) {
+      room.seats[seat] = { ...room.spectators.shift()!, connected: true, isBot: false };
+    }
   }
   room.timers = timersFor(room, ctx);
   return out;
@@ -152,7 +151,7 @@ export function handleAlarm(room: RoomState, ctx: Ctx): Effects {
     if (due.kind === 'hostMigrate') migrateHost(room, out);
     if (due.kind === 'phase') setGame(room, applyTimeout(room.game!), out);
     if (due.kind === 'bot') {
-      const action = randomAction(viewFor(room.game!, due.seat), (n) => ctx.random32() % n);
+      const action = botAction(viewFor(room.game!, due.seat), room.memory, ctx.random32());
       if (action) setGame(room, applyAction(room.game!, due.seat, action), out);
     }
     commit(room, ctx, out);
@@ -167,6 +166,7 @@ function setGame(room: RoomState, r: ApplyResult, out: Effects): Effects | null 
   if (!r.ok) return err(r.error.code, r.error.message);
   if (r.state.phase !== room.game!.phase || r.state.turn !== room.game!.turn) room.step += 1;
   room.game = r.state;
+  if (r.events.some((e) => e.type === 'trickResolved')) room.memory = remember(room.memory, viewFor(r.state, 'spectator'));
   out.events.push(...r.events);
   out.changed = true;
   return null;
@@ -178,7 +178,7 @@ function startGame(room: RoomState, ctx: Ctx, out: Effects): Effects {
   if (previous && previous.phase !== 'gameOver') return err('NOT_NOW', 'A game is already running');
   const players = room.seats.filter((s): s is SeatInfo => s !== null);
   if (players.length < MIN_PLAYERS) return err('NOT_ENOUGH_PLAYERS', `You need at least ${MIN_PLAYERS} players`);
-  const bots = players.map((_, i) => previous?.seats[i]!.isBot ?? false);
+  const bots = players.map((p, i) => p.isBot || (previous?.seats[i]!.isBot ?? false));
   const away = players.find((p, i) => !p.connected && !bots[i]);
   if (away) return err('PLAYER_AWAY', `${away.name} is away`);
 
@@ -190,6 +190,7 @@ function startGame(room: RoomState, ctx: Ctx, out: Effects): Effects {
     seed: Array.from({ length: SEED_WORDS }, () => ctx.random32()),
     ...(previous ? { dealer: previous.firstLeader } : {}),
   });
+  room.memory = [];
   room.step += 1;
   out.events.push({ type: 'gameStarted' });
   out.changed = true;
@@ -235,11 +236,11 @@ function hello(room: RoomState, current: string | null, msg: Extract<ClientMessa
     return welcome(token);
   }
 
-  const free = room.seats.findIndex((s) => s === null);
-  if (free < 0) return err('ROOM_FULL', 'This room is full');
+  const free = openSeat(room);
+  if (free === null) return err('ROOM_FULL', 'This room is full');
   // The creator's token comes from POST /api/rooms. Any other unknown token is replaced.
   const token = claimed !== null && claimed === room.hostToken ? claimed : ctx.newToken();
-  room.seats[free] = { name, token, connected: true };
+  room.seats[free] = { name, token, connected: true, isBot: false };
   room.hostToken ??= token;
   return welcome(token);
 }
@@ -280,6 +281,14 @@ function act(room: RoomState, token: string | null, msg: Exclude<ClientMessage, 
   if (!isHost) return err('NOT_HOST', 'Only the host can do that');
   const inLobby = room.game === null;
   switch (msg.type) {
+    case 'lobby.addBot': {
+      if (!inLobby) return err('NOT_NOW', 'Not during a game');
+      const free = room.seats.findIndex((s) => s === null);
+      if (free < 0) return err('ROOM_FULL', 'All the seats are taken');
+      const name = BOT_NAMES.find((n) => !room.seats.some((s) => s?.name === n))!;
+      room.seats[free] = { name, token: ctx.newToken(), connected: false, isBot: true };
+      break;
+    }
     case 'lobby.kick': {
       const target = room.seats[msg.seat];
       if (!inLobby) return err('NOT_NOW', 'Not during a game');
@@ -304,11 +313,12 @@ function act(room: RoomState, token: string | null, msg: Exclude<ClientMessage, 
     case 'backToLobby':
       if (room.game?.phase !== 'gameOver') return err('NOT_NOW', "The game isn't over");
       room.game = null;
+      room.memory = [];
       room.step += 1;
       break;
     case 'seatToBot': {
       const target = room.seats[msg.seat];
-      if (!room.game || !target || target.connected) return err('NOT_NOW', 'Only for a player who is away during a game');
+      if (!room.game || !target || target.connected || target.isBot) return err('NOT_NOW', 'Only for a player who is away during a game');
       setGame(room, setBot(room.game, msg.seat, true), out);
       break;
     }
@@ -341,7 +351,7 @@ export function buildView(room: RoomState, token: string | null, now: number): P
     code: room.code,
     version: room.version,
     step: room.step,
-    seats: room.seats.map((s, i) => (s ? { seat: i as SeatId, name: s.name, connected: s.connected, isHost: s.token === room.hostToken } : null)),
+    seats: room.seats.map((s, i) => (s ? { seat: i as SeatId, name: s.name, connected: s.connected, isBot: s.isBot, isHost: s.token === room.hostToken } : null)),
     you: { seat: you, isHost: you !== null && room.hostToken === token },
     spectators: room.spectators.map((s) => s.name),
     config: { wagering: room.config.wagering, discussionSec: room.config.discussionSec, turnTimerSec: room.config.turnTimerSec },

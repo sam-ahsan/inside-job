@@ -4,7 +4,7 @@ A real-time browser game for 3–5 players: win missions by taking tricks while 
 
 The rules and design are in [INSIDE_JOB_DESIGN.md](INSIDE_JOB_DESIGN.md). What was copied from President, and what was changed, is in [docs/REUSE.md](docs/REUSE.md).
 
-**Status:** M2. Three to five people can play the full standard game. The look is a placeholder; bots for empty seats, the real theme and the help panel come next.
+**Status:** M3. Three to five players, any mix of people and bots, can play the full standard game. The look is a placeholder; the real theme, sound and help panel come next.
 
 ## Run it locally
 
@@ -17,6 +17,7 @@ You need Node 22 and pnpm.
 | `pnpm serve:lan` | Builds and serves on your Wi-Fi, and prints a URL for phones |
 | `pnpm lint`, `pnpm typecheck`, `pnpm test` | Code checks and unit/Worker tests |
 | `PROPERTY_GAMES=3000 pnpm test` | The same, with more random games per player count (default 1,000) |
+| `pnpm sim 4 1000` | Bot-only games: win rates and thinking time. Arguments: players, games, then `standard` or `random` for the Agents and for the Insider |
 | `pnpm e2e` | Playwright browser tests (first run `pnpm --filter @inside-job/e2e exec playwright install chromium`) |
 | `pnpm deploy:dry` | Builds and validates the Worker bundle without deploying |
 
@@ -25,7 +26,7 @@ You need Node 22 and pnpm.
 ## Layout
 
 ```
-packages/engine    Pure rules, missions and per-player views. No I/O, clock or ambient randomness (enforced by ESLint).
+packages/engine    Pure rules, missions, per-player views and bots. No I/O, clock or ambient randomness (enforced by ESLint).
 packages/protocol  zod schemas for every message and the PlayerView.
 packages/room      Pure room logic: seats, host, running a game, deadlines, views.
 apps/server        Worker router and RoomDO: sockets, storage, the alarm.

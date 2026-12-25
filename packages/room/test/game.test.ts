@@ -182,3 +182,39 @@ describe('rematch', () => {
     expect(t.names()).toEqual(['Sam', 'Alex', 'Kim', 'Lee', null]);
   });
 });
+
+describe('bots', () => {
+  it('one person and three bots finish a game and a rematch', () => {
+    const t = setup();
+    t.join('Sam', 'creator');
+    for (let i = 0; i < 3; i++) t.send('creator', { type: 'lobby.addBot' });
+    expect(t.view('creator')!.seats.map((s) => s && [s.name, s.isBot])).toEqual([['Sam', false], ['Falcon', true], ['Badger', true], ['Magpie', true], null]);
+    for (let game = 0; game < 2; game++) {
+      expect(t.send('creator', { type: 'startGame' }).replies).toEqual([]);
+      expect(t.room.memory).toEqual([]);
+      at(t, 'gameOver');
+      expect(t.room.memory).toHaveLength(t.room.game!.tricksPlayed);
+    }
+    // The bots' memory is a trick history, which nobody may be sent.
+    expect(JSON.stringify(t.view('creator'))).not.toContain('memory');
+  });
+
+  it('give up their seat to people in the lobby, never become host, and stay bots', () => {
+    const t = setup();
+    const sam = t.join('Sam', 'creator');
+    for (let i = 0; i < 4; i++) t.send(sam, { type: 'lobby.addBot' });
+    expect(t.send(sam, { type: 'lobby.addBot' }).replies).toMatchObject([{ code: 'ROOM_FULL' }]);
+    t.join('Alex');
+    expect(t.names()).toEqual(['Sam', 'Falcon', 'Badger', 'Magpie', 'Alex']);
+    t.send(sam, { type: 'lobby.kick', seat: 1 });
+    t.send(sam, { type: 'startGame' });
+    const max = t.join('Max')!;
+    expect(t.send(sam, { type: 'seatToBot', seat: 1 }).replies).toMatchObject([{ code: 'NOT_NOW' }]);
+    at(t, 'gameOver');
+    t.send(sam, { type: 'lobby.addBot' });
+    t.send(sam, { type: 'backToLobby' });
+    expect(t.view(max)!.you.seat).toBe(4);
+    t.send(sam, { type: 'leave' });
+    expect(t.hostName()).toBe('Alex');
+  });
+});

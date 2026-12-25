@@ -16,6 +16,7 @@ export const ClientMessageSchema = z.discriminatedUnion('type', [
   // `step` is the one from the view the player acted on, so late and repeated actions are refused.
   z.object({ type: z.literal('game'), step: z.number().int(), action: ActionSchema }),
   // The rest are for the host.
+  z.object({ type: z.literal('lobby.addBot') }),
   z.object({ type: z.literal('lobby.kick'), seat: SeatSchema }),
   z.object({ type: z.literal('lobby.moveSeat'), from: SeatSchema, to: SeatSchema }),
   z.object({ type: z.literal('lobby.setConfig'), config: ConfigSchema }),

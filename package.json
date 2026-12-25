@@ -10,6 +10,7 @@
     "serve:lan": "pnpm build && node scripts/serve-lan.mjs",
     "test": "pnpm -r --filter=!@inside-job/e2e test",
     "e2e": "pnpm --filter @inside-job/e2e test",
+    "sim": "pnpm --filter @inside-job/engine sim",
     "typecheck": "pnpm -r typecheck",
     "lint": "eslint .",
     "deploy": "pnpm build && pnpm --filter @inside-job/server run deploy",

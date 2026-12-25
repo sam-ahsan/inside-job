@@ -8,3 +8,5 @@ export * from './legal.js';
 export * from './apply.js';
 export * from './view.js';
 export * from './bots/random.js';
+export * from './bots/memory.js';
+export * from './bots/standard.js';

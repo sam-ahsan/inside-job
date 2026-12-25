@@ -28,7 +28,7 @@ export function Lobby({ view }: { view: PlayerView }) {
                     {view.you.seat === i && ' (you)'}
                   </span>
                   {s.isHost && <span className="text-xs text-amber-400">Host</span>}
-                  {!s.connected && <span className="text-xs text-slate-400">Away</span>}
+                  {!s.connected && <span className="text-xs text-slate-400">{s.isBot ? 'Bot' : 'Away'}</span>}
                   {view.you.isHost && (
                     <span className="flex">
                       <SeatButton label={`Move ${s.name} up`} disabled={i === 0} onClick={() => send({ type: 'lobby.moveSeat', from: i as SeatId, to: (i - 1) as SeatId })}>
@@ -38,7 +38,7 @@ export function Lobby({ view }: { view: PlayerView }) {
                         ↓
                       </SeatButton>
                       {view.you.seat !== i && (
-                        <SeatButton label={`Kick ${s.name}`} onClick={() => send({ type: 'lobby.kick', seat: i as SeatId })}>
+                        <SeatButton label={`${s.isBot ? 'Remove' : 'Kick'} ${s.name}`} onClick={() => send({ type: 'lobby.kick', seat: i as SeatId })}>
                           ✕
                         </SeatButton>
                       )}
@@ -51,6 +51,11 @@ export function Lobby({ view }: { view: PlayerView }) {
             </li>
           ))}
         </ol>
+        {view.you.isHost && (
+          <Button variant="secondary" className="mt-3 w-full" disabled={players === MAX_PLAYERS} onClick={() => send({ type: 'lobby.addBot' })}>
+            Add a bot
+          </Button>
+        )}
         {view.spectators.length > 0 && <p className="mt-3 text-sm text-slate-400">Watching: {view.spectators.join(', ')}</p>}
       </Panel>
       <Panel>

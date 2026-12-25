@@ -59,6 +59,8 @@ export const SeatViewSchema = z.strictObject({
   seat: SeatSchema,
   name: z.string(),
   connected: z.boolean(),
+  /** Added by the host. `game.seats` also marks bots standing in for a person. */
+  isBot: z.boolean(),
   isHost: z.boolean(),
 });
 

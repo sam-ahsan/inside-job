@@ -135,3 +135,18 @@ test('the host lets a bot play for someone who left, and they can come back', as
   await expect(max.getByText("You're watching.")).toBeVisible();
   await expect(hand(max)).toHaveCount(0);
 });
+
+test('one person and three bots play a full game', async ({ browser }) => {
+  const sam = await join(browser, 'Sam');
+  for (const name of ['Falcon', 'Badger', 'Magpie']) {
+    await sam.getByRole('button', { name: 'Add a bot' }).click();
+    await expect(sam.getByRole('button', { name: `Remove ${name}` })).toBeVisible();
+  }
+  await sam.getByRole('button', { name: 'Start game' }).click();
+  await sam.getByRole('button', { name: 'Press and hold to see your role' }).hover();
+  await sam.mouse.down();
+  await sam.mouse.up();
+  await sam.getByRole('button', { name: 'I know my role' }).click();
+  await playOut([sam]);
+  await expect(sam.getByRole('button', { name: 'Rematch' })).toBeVisible();
+});

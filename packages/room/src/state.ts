@@ -1,11 +1,14 @@
 import { DEFAULT_CONFIG, MAX_PLAYERS } from '@inside-job/engine';
-import type { GameConfig, GameState, SeatId } from '@inside-job/engine';
+import type { BotMemory, GameConfig, GameState, SeatId } from '@inside-job/engine';
 
 export interface SeatInfo {
   name: string;
   /** Secret. Whoever holds it owns the seat; it never goes into a view or an event. */
   token: string;
+  /** Someone is here. Never true for a bot. */
   connected: boolean;
+  /** Added by the host to fill the seat. A bot standing in for a person is only in the game state. */
+  isBot: boolean;
 }
 
 /** Someone who arrived during a game. They get a seat in the lobby when there is one. */
@@ -36,6 +39,8 @@ export interface RoomState {
   config: GameConfig;
   /** Null in the lobby. A finished game stays until a rematch or a return to the lobby. */
   game: GameState | null;
+  /** The finished tricks of this game, for the bots only. Never sent to anyone. */
+  memory: BotMemory;
   timers: Timer[];
 }
 
@@ -49,9 +54,19 @@ export function newRoom(code: string, hostToken: string): RoomState {
     hostToken,
     config: { ...DEFAULT_CONFIG },
     game: null,
+    memory: [],
     timers: [],
   };
 }
+
+/** Where a new person can sit: an empty seat, or else a bot's. Null if people have them all. */
+export function openSeat(room: RoomState): SeatId | null {
+  const empty = room.seats.findIndex((s) => s === null);
+  const i = empty >= 0 ? empty : room.seats.findLastIndex((s) => s?.isBot);
+  return i >= 0 ? (i as SeatId) : null;
+}
+
+export const BOT_NAMES = ['Falcon', 'Badger', 'Magpie', 'Otter', 'Lynx', 'Heron', 'Viper', 'Marten'];
 
 export function seatOfToken(room: RoomState, token: string | null): SeatId | null {
   if (!token) return null;

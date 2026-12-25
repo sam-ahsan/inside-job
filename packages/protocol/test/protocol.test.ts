@@ -29,7 +29,7 @@ describe('messages', () => {
   });
 
   it('rejects a server view that carries an extra field', () => {
-    const seat = { seat: 0, name: 'Sam', connected: true, isHost: true };
+    const seat = { seat: 0, name: 'Sam', connected: true, isBot: false, isHost: true };
     const msg = (s: object) => ({
       type: 'state',
       events: [],
